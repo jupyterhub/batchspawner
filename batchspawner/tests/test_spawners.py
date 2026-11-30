@@ -586,6 +586,48 @@ async def test_condor(db, event_loop):
     )
 
 
+async def test_condor_running_without_remotehost(db, event_loop):
+    """condor_q can report JobStatus=2 before RemoteHost is set ("2,").
+
+    This must be treated as pending rather than running, otherwise
+    state_gethost() returns None and setting Spawner.ip raises a TraitError.
+    """
+    script = [
+        (
+            re.compile(r"sudo.*condor_submit"),
+            f"submitted to cluster {str(testjob)}",
+        ),
+        (re.compile(r"sudo.*condor_q"), "1,"),  # pending
+        (re.compile(r"sudo.*condor_q"), "2,"),  # running, but no RemoteHost yet
+        (re.compile(r"sudo.*condor_q"), f"2, slot1@{testhost}"),  # running
+        (re.compile(r"sudo.*condor_q"), f"2, slot1@{testhost}"),
+        (re.compile(r"sudo.*condor_q"), f"2, slot1@{testhost}"),
+        (re.compile(r"sudo.*condor_rm"), "STOP"),
+        (re.compile(r"sudo.*condor_q"), ""),
+    ]
+    from .. import CondorSpawner
+
+    await run_spawner_script(db, CondorSpawner, script)
+
+
+async def test_condor_status_without_remotehost_is_pending(db, event_loop):
+    from .. import CondorSpawner
+
+    spawner = new_spawner(db=db, spawner_class=CondorSpawner)
+    spawner.job_status = "2,"
+    assert not spawner.state_isrunning()
+    assert spawner.state_ispending()
+
+    spawner.job_status = f"2, slot1@{testhost}"
+    assert spawner.state_isrunning()
+    assert not spawner.state_ispending()
+    assert spawner.state_gethost() == testhost
+
+    spawner.job_status = "1,"
+    assert not spawner.state_isrunning()
+    assert spawner.state_ispending()
+
+
 async def test_lfs(db, event_loop):
     spawner_kwargs = {
         "req_nprocs": "5",
