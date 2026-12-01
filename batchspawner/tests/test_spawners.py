@@ -89,7 +89,7 @@ def check_ip(spawner, value):
     assert spawner.ip == value
 
 
-async def test_spawner_start_stop_poll(db, event_loop):
+async def test_spawner_start_stop_poll(db):
     spawner = new_spawner(db=db)
 
     status = await asyncio.wait_for(spawner.poll(), timeout=5)
@@ -110,13 +110,13 @@ async def test_spawner_start_stop_poll(db, event_loop):
     assert spawner.get_state() == {}
 
 
-async def test_stress_submit(db, event_loop):
+async def test_stress_submit(db):
     for i in range(200):
         time.sleep(0.01)
-        test_spawner_start_stop_poll(db, event_loop)
+        test_spawner_start_stop_poll(db)
 
 
-async def test_spawner_state_reload(db, event_loop):
+async def test_spawner_state_reload(db):
     spawner = new_spawner(db=db)
     assert spawner.get_state() == {}
 
@@ -135,7 +135,7 @@ async def test_spawner_state_reload(db, event_loop):
     assert spawner.job_id == testjob
 
 
-async def test_submit_failure(db, event_loop):
+async def test_submit_failure(db):
     spawner = new_spawner(db=db)
     assert spawner.get_state() == {}
     spawner.batch_submit_cmd = "cat > /dev/null; true"
@@ -145,7 +145,7 @@ async def test_submit_failure(db, event_loop):
     assert spawner.job_status == ""
 
 
-async def test_submit_pending_fails(db, event_loop):
+async def test_submit_pending_fails(db):
     """Submission works, but the batch query command immediately fails"""
     spawner = new_spawner(db=db)
     assert spawner.get_state() == {}
@@ -158,7 +158,7 @@ async def test_submit_pending_fails(db, event_loop):
     assert spawner.job_status == ""
 
 
-async def test_poll_fails(db, event_loop):
+async def test_poll_fails(db):
     """Submission works, but a later .poll() fails"""
     spawner = new_spawner(db=db)
     assert spawner.get_state() == {}
@@ -172,7 +172,7 @@ async def test_poll_fails(db, event_loop):
     assert spawner.job_status == ""
 
 
-async def test_unknown_status(db, event_loop):
+async def test_unknown_status(db):
     """Polling returns an unknown status"""
     spawner = new_spawner(db=db)
     assert spawner.get_state() == {}
@@ -187,7 +187,7 @@ async def test_unknown_status(db, event_loop):
     assert spawner.job_status != ""
 
 
-async def test_templates(db, event_loop):
+async def test_templates(db):
     """Test templates in the run_command commands"""
     spawner = new_spawner(db=db)
 
@@ -228,7 +228,7 @@ async def test_templates(db, event_loop):
     assert spawner.get_state() == {}
 
 
-async def test_batch_script(db, event_loop):
+async def test_batch_script(db):
     """Test that the batch script substitutes {cmd}"""
 
     class BatchDummyTestScript(BatchDummy):
@@ -244,7 +244,7 @@ async def test_batch_script(db, event_loop):
     # await asyncio.wait_for(spawner.stop(), timeout=5)
 
 
-async def test_exec_prefix(db, event_loop):
+async def test_exec_prefix(db):
     """Test that all run_commands have exec_prefix"""
 
     class BatchDummyTestScript(BatchDummy):
@@ -332,7 +332,7 @@ async def run_spawner_script(
     assert status == 1
 
 
-async def test_torque(db, event_loop):
+async def test_torque(db):
     spawner_kwargs = {
         "req_nprocs": "5",
         "req_memory": "5678",
@@ -376,7 +376,7 @@ async def test_torque(db, event_loop):
     )
 
 
-async def test_moab(db, event_loop):
+async def test_moab(db):
     spawner_kwargs = {
         "req_nprocs": "5",
         "req_memory": "5678",
@@ -417,7 +417,7 @@ async def test_moab(db, event_loop):
     )
 
 
-async def test_pbs(db, event_loop):
+async def test_pbs(db):
     spawner_kwargs = {
         "req_nprocs": "4",
         "req_memory": "10256",
@@ -458,7 +458,7 @@ async def test_pbs(db, event_loop):
     )
 
 
-async def test_slurm(db, event_loop):
+async def test_slurm(db):
     spawner_kwargs = {
         "req_runtime": "3-05:10:10",
         "req_nprocs": "5",
@@ -529,7 +529,7 @@ async def run_typical_slurm_spawner(
     )
 
 
-# async def test_gridengine(db, event_loop):
+# async def test_gridengine(db):
 #    spawner_kwargs = {
 #        'req_options': 'some_option_asdf',
 #        }
@@ -551,7 +551,7 @@ async def run_typical_slurm_spawner(
 #                       spawner_kwargs=spawner_kwargs)
 
 
-async def test_condor(db, event_loop):
+async def test_condor(db):
     spawner_kwargs = {
         "req_nprocs": "5",
         "req_memory": "5678",
@@ -586,7 +586,7 @@ async def test_condor(db, event_loop):
     )
 
 
-async def test_condor_running_without_remotehost(db, event_loop):
+async def test_condor_running_without_remotehost(db):
     """condor_q can report JobStatus=2 before RemoteHost is set ("2,").
 
     This must be treated as pending rather than running, otherwise
@@ -610,7 +610,7 @@ async def test_condor_running_without_remotehost(db, event_loop):
     await run_spawner_script(db, CondorSpawner, script)
 
 
-async def test_condor_status_without_remotehost_is_pending(db, event_loop):
+async def test_condor_status_without_remotehost_is_pending(db):
     from .. import CondorSpawner
 
     spawner = new_spawner(db=db, spawner_class=CondorSpawner)
@@ -628,7 +628,7 @@ async def test_condor_status_without_remotehost_is_pending(db, event_loop):
     assert spawner.state_ispending()
 
 
-async def test_lfs(db, event_loop):
+async def test_lfs(db):
     spawner_kwargs = {
         "req_nprocs": "5",
         "req_memory": "5678",
@@ -667,7 +667,7 @@ async def test_lfs(db, event_loop):
     )
 
 
-async def test_keepvars(db, event_loop):
+async def test_keepvars(db):
     # req_keepvars
     spawner_kwargs = {
         "req_keepvars": "ABCDE",
@@ -696,7 +696,7 @@ async def test_keepvars(db, event_loop):
     )
 
 
-async def test_early_stop(db, event_loop):
+async def test_early_stop(db):
     script = [
         (re.compile(r"sudo.*sbatch"), str(testjob)),
         (re.compile(r"sudo.*squeue"), "PENDING "),  # pending
