@@ -874,8 +874,11 @@ Queue
     ).tag(config=True)
     batch_cancel_cmd = Unicode("condor_rm {job_id}").tag(config=True)
     # job status: 1 = pending, 2 = running
-    state_pending_re = Unicode(r"^1,").tag(config=True)
-    state_running_re = Unicode(r"^2,").tag(config=True)
+    # condor_q can report JobStatus=2 (running) slightly before RemoteHost is
+    # populated, which yields "2,". Treat that as still pending, and only
+    # consider the job running once the execution host is known.
+    state_pending_re = Unicode(r"^(?:1,|2,\s*$)").tag(config=True)
+    state_running_re = Unicode(r"^2, .*@").tag(config=True)
     state_exechost_re = Unicode(r"^\w*, .*@([^ ]*)").tag(config=True)
 
     def parse_job_id(self, output):
